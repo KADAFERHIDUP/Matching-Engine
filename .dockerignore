@@ -1,0 +1,5 @@
+target
+.git
+data
+*.journal
+!docs/data/*.journal

@@ -1,0 +1,47 @@
+{
+ "orders": 2000000,
+ "seed": 1,
+ "seconds": 0.3652,
+ "throughput": 5476194,
+ "events": 3549279,
+ "trades": 512386,
+ "places": 1341258,
+ "cancels": 599210,
+ "reduces": 59532,
+ "open_orders": 253012,
+ "bid_levels": 347,
+ "ask_levels": 302,
+ "latency_ns": {
+  "mean": 227,
+  "p50": 166,
+  "p90": 353,
+  "p99": 733,
+  "p999": 3013,
+  "max": 390786
+ },
+ "event_hash": "21109518d7380eb8",
+ "state_hash": "10837f5dcd21ded1",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+ "runs": [
+  {
+   "throughput": 5320909,
+   "p99": 765
+  },
+  {
+   "throughput": 5454251,
+   "p99": 809
+  },
+  {
+   "throughput": 5476194,
+   "p99": 733
+  },
+  {
+   "throughput": 5696233,
+   "p99": 790
+  },
+  {
+   "throughput": 5932784,
+   "p99": 723
+  }
+ ]
+}

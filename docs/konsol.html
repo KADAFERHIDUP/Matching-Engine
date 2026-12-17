@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Konsol · Matching Engine</title>
+  <meta name="description" content="Konsol trading BTC/IDR simulasi untuk matching engine: buku order, transaksi, jurnal, dan verifikasi replay secara live.">
+  <meta name="theme-color" content="#cfe6dc">
+  <meta name="me-api" content="">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav" aria-label="Utama">
+      <a class="brand" href="./" aria-label="Matching Engine, beranda">MATCHING <span class="badge" aria-hidden="true">01</span></a>
+      <ul>
+        <li><a href="./#cara-kerja">Cara kerja</a></li>
+        <li><a href="./#tipe">Tipe order</a></li>
+        <li><a href="./#benchmark">Benchmark</a></li>
+        <li><a href="./#replay">Bukti replay</a></li>
+        <li><a href="konsol.html" aria-current="page">Konsol</a></li>
+      </ul>
+      <div class="actions">
+        <a class="btn" href="https://github.com/KADAFERHIDUP/matching-engine">GitHub</a>
+      </div>
+    </nav>
+
+    <div class="statusbar">
+      <span><b id="pair">BTC/IDR</b></span>
+      <span class="price num" id="last">–</span>
+      <span class="mode"><span class="dot" id="mode-dot"></span><span id="mode-text">Menyambung…</span></span>
+      <span>Seq <span class="num" id="s-seq">–</span></span>
+      <span>Transaksi <span class="num" id="s-trades">–</span></span>
+      <span>Order terbuka <span class="num" id="s-open">–</span></span>
+      <span>Kamu <span class="num" id="s-user">–</span></span>
+    </div>
+
+    <main class="console">
+      <section class="pane" aria-labelledby="t-book">
+        <header><h2 id="t-book">Buku order</h2><small>klik harga untuk memakai</small></header>
+        <div class="book">
+          <div class="head"><span>Harga (IDR)</span><span>Jumlah (BTC)</span><span>Order</span></div>
+          <div class="asks" id="asks"></div>
+          <div class="spread"><span class="num" id="mid">–</span><small id="spread">spread –</small></div>
+          <div class="bids" id="bids"></div>
+        </div>
+      </section>
+
+      <section class="pane center" aria-labelledby="t-depth">
+        <header><h2 id="t-depth">Kedalaman</h2><small>kumulatif 20 level per sisi</small></header>
+        <div class="depth"><canvas id="depth" aria-label="Grafik kedalaman buku order"></canvas></div>
+        <header><h2>Transaksi terakhir</h2><small>harga · jumlah · waktu</small></header>
+        <div class="tape" id="tape" aria-live="off"></div>
+      </section>
+
+      <section class="pane" aria-labelledby="t-order">
+        <header><h2 id="t-order">Pasang order</h2><small id="limits"></small></header>
+        <form class="order" id="order" novalidate>
+          <fieldset class="seg" aria-label="Arah">
+            <input type="radio" name="side" id="side-buy" value="buy" checked><label for="side-buy">Beli</label>
+            <input type="radio" name="side" id="side-sell" value="sell"><label for="side-sell">Jual</label>
+          </fieldset>
+          <label class="field"><span>Tipe</span>
+            <select name="type" id="type">
+              <option value="limit">Limit</option>
+              <option value="market">Market</option>
+            </select>
+          </label>
+          <div class="field"><span id="tif-label">Masa berlaku</span>
+            <div class="tifs" role="radiogroup" aria-labelledby="tif-label">
+              <input type="radio" name="tif" id="tif-gtc" value="GTC" checked><label for="tif-gtc" title="Sisa masuk buku">GTC</label>
+              <input type="radio" name="tif" id="tif-ioc" value="IOC"><label for="tif-ioc" title="Sisa dibatalkan">IOC</label>
+              <input type="radio" name="tif" id="tif-fok" value="FOK"><label for="tif-fok" title="Penuh atau tidak sama sekali">FOK</label>
+              <input type="radio" name="tif" id="tif-post" value="POST"><label for="tif-post" title="Hanya sebagai maker">POST</label>
+            </div>
+            <small id="tif-help">Sisa yang tidak cocok masuk buku dan menunggu.</small>
+          </div>
+          <label class="field"><span>Harga (IDR)</span>
+            <input name="price" id="price" inputmode="numeric" autocomplete="off">
+            <small id="price-help"></small>
+          </label>
+          <label class="field"><span>Jumlah (BTC)</span>
+            <input name="qty" id="qty" inputmode="decimal" value="0,0100" autocomplete="off">
+          </label>
+          <div class="total"><span>Perkiraan nilai</span><span class="num" id="total">–</span></div>
+          <button class="btn solid" id="submit" type="submit">Beli BTC</button>
+          <p class="msg" id="msg" role="status" aria-live="polite"></p>
+        </form>
+        <header><h2>Order kamu</h2><small id="mine-count">0</small></header>
+        <div class="mine" id="mine"><p class="empty">Belum ada order terbuka.</p></div>
+      </section>
+    </main>
+
+    <div class="logs">
+      <section class="pane" aria-labelledby="t-journal">
+        <header><h2 id="t-journal">Jurnal</h2><small>masukan mesin, persis seperti di disk</small></header>
+        <div class="journal" id="journal"></div>
+      </section>
+      <section class="pane" aria-labelledby="t-proof">
+        <header><h2 id="t-proof">Bukti replay</h2><small id="uptime"></small></header>
+        <dl class="kv">
+          <dt>Perintah</dt><dd class="num" id="k-cmds">–</dd>
+          <dt>Hash kejadian</dt><dd class="num" id="k-event">–</dd>
+          <dt>Hash keadaan</dt><dd class="num" id="k-state">–</dd>
+          <dt>Diputar ulang saat server menyala</dt><dd class="num" id="k-replayed">–</dd>
+        </dl>
+        <div class="verify-out">
+          <button class="btn" id="verify" type="button">Putar ulang sekarang</button>
+          <p class="msg" id="verdict" role="status" aria-live="polite"></p>
+        </div>
+        <header><h2>Kejadian order kamu</h2></header>
+        <div class="events" id="events"><div>Belum ada.</div></div>
+      </section>
+    </div>
+  </div>
+  <script type="module" src="js/console.js"></script>
+</body>
+</html>

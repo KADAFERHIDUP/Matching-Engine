@@ -1,0 +1,31 @@
+[package]
+name = "matching-engine"
+version = "1.0.0"
+edition = "2021"
+authors = ["Ahmad Umraithi <umraithi769@gmail.com>"]
+description = "Order book matching engine dengan prioritas harga-waktu, jurnal deterministik, dan benchmark."
+license = "MIT"
+repository = "https://github.com/KADAFERHIDUP/matching-engine"
+rust-version = "1.75"
+
+[lib]
+name = "matching_engine"
+path = "src/lib.rs"
+
+[[bin]]
+name = "server"
+path = "src/bin/server/main.rs"
+
+[[bin]]
+name = "bench"
+path = "src/bin/bench.rs"
+
+[[bin]]
+name = "replay"
+path = "src/bin/replay.rs"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
