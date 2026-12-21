@@ -161,7 +161,7 @@ Semua harga dalam rupiah (bilangan bulat). Kuantitas dalam lot; 1 lot = 0,0001 B
 
 Endpoint yang butuh sesi memakai header `Authorization: Bearer <token>`. Order yang ditolak mesin dibalas `422` beserta kejadian `rejected` dan alasannya.
 
-Konfigurasi server lewat variabel lingkungan: `PORT`, `DATA_DIR`, `STATIC_DIR`, `PAIR`, `TICK`, `START_PRICE`, `MAX_QTY`, `MAX_OPEN`, `BAND_BPS`, `BOT`, `ALLOWED_ORIGINS`, `TRUST_PROXY`. Daftar lengkap dan nilai bawaannya ada di [`src/bin/server/main.rs`](src/bin/server/main.rs).
+Konfigurasi server lewat variabel lingkungan: `PORT`, `DATA_DIR`, `STATIC_DIR`, `PAIR`, `TICK`, `START_PRICE`, `MAX_QTY`, `MAX_OPEN`, `MAX_TOTAL_OPEN`, `BAND_BPS`, `BOT`, `ALLOWED_ORIGINS`, `TRUST_PROXY`. Daftar lengkap dan nilai bawaannya ada di [`src/bin/server/main.rs`](src/bin/server/main.rs).
 
 ## Keputusan desain
 

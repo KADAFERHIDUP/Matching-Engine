@@ -184,11 +184,30 @@ function syncSide() {
   b.textContent = side() === 'buy' ? 'Beli BTC' : 'Jual BTC';
 }
 function updateTotal() {
+  const out = $('total');
   const q = parseNum($('qty').value);
-  const p = $('type').value === 'market'
-    ? (side() === 'buy' ? state.book.asks[0]?.[0] : state.book.bids[0]?.[0])
-    : parsePrice($('price').value);
-  $('total').textContent = q > 0 && p > 0 ? `Rp ${fmt.idr(Math.round(q * p))}` : '–';
+  if (!(q > 0)) { out.textContent = '–'; return; }
+  if (Math.round(q * LOT()) < 1) { out.textContent = `di bawah minimum ${fmt.lots(1, state.market.lot_decimals)} BTC`; return; }
+  if ($('type').value !== 'market') {
+    const p = parsePrice($('price').value);
+    out.textContent = p > 0 ? `Rp ${fmt.idr(Math.round(q * p))}` : '–';
+    return;
+  }
+  // Market order menyapu beberapa harga: hitung dari buku yang terlihat, bukan hanya harga terbaik.
+  const want = Math.round(q * LOT());
+  const levels = side() === 'buy' ? state.book.asks : state.book.bids;
+  let left = want;
+  let cost = 0;
+  for (const [price, qty] of levels) {
+    const take = Math.min(left, qty);
+    cost += (take / LOT()) * price;
+    left -= take;
+    if (left === 0) break;
+  }
+  if (!levels.length) { out.textContent = 'tidak ada lawan'; return; }
+  out.textContent = left === 0
+    ? `Rp ${fmt.idr(Math.round(cost))}`
+    : `melebihi buku: hanya ~${fmt.lots(want - left, state.market.lot_decimals)} BTC yang terisi`;
 }
 $('type').addEventListener('change', syncType);
 document.querySelectorAll('input[name="tif"]').forEach((r) => r.addEventListener('change', () => { $('tif-help').textContent = tifHelp[tif()]; }));
@@ -355,7 +374,7 @@ function applyPrefill() {
 }
 applyPrefill();
 
-const modeText = { live: 'Live', rec: 'Rekaman 60 detik (menunggu server bangun)', waking: 'Server bangun, beralih ke live…', reconnecting: 'Menyambung ulang…', off: 'Terputus' };
+const modeText = { live: 'Live', rec: 'Rekaman 60 detik (menunggu server bangun)', waking: 'Server bangun, beralih ke live…', paused: 'Dijeda (tab tidak dilihat)', reconnecting: 'Menyambung ulang…', off: 'Terputus' };
 connect({
   async mode(m) {
     state.mode = m;

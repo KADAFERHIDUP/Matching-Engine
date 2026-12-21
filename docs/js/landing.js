@@ -45,6 +45,7 @@ const modeText = {
   rec: 'Server sedang tidur atau tidak terjangkau, memutar rekaman 60 detik dari server asli sambil menunggu',
   reconnecting: 'Menyambung ulang ke server…',
   waking: 'Server sudah bangun, beralih ke data live…',
+  paused: 'Dijeda saat tab tidak dilihat',
   off: 'Tidak tersambung',
 };
 function setStats(s) {

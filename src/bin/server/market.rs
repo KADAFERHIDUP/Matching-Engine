@@ -33,6 +33,9 @@ pub struct MarketConfig {
     pub start_price: Price,
     /// Batas harga limit order terhadap harga acuan, dalam basis poin (100 = 1%).
     pub band_bps: u64,
+    /// Batas order terbuka milik pengguna manusia di seluruh buku, supaya memori server
+    /// (512 MB di hosting gratis) tidak bisa dihabiskan dengan banyak sesi.
+    pub max_total_open: usize,
     pub max_journal_commands: u64,
 }
 
@@ -224,6 +227,12 @@ impl Market {
     /// karena tidak pernah sampai ke mesin; penolakan oleh mesin masuk jurnal seperti biasa.
     fn execute(&mut self, cmd: Command, flush_now: bool) -> Result<Vec<Event>, String> {
         if let Command::Place(o) = cmd {
+            if o.user >= crate::FIRST_HUMAN_USER
+                && matches!(o.tif, Tif::Gtc | Tif::PostOnly)
+                && self.engine.open_orders() >= self.cfg.max_total_open
+            {
+                return Err("BOOK_FULL: buku sedang penuh, coba lagi nanti atau pakai IOC".to_string());
+            }
             if o.kind == OrderType::Limit && self.cfg.band_bps > 0 {
                 let r = self.reference_price() as u128;
                 let band = r * self.cfg.band_bps as u128 / 10_000;

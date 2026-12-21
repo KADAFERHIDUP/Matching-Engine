@@ -13,6 +13,7 @@
 //! | `START_PRICE`     | 1500000000                 | harga awal bot kalau jurnal kosong        |
 //! | `MAX_QTY`         | 100000                     | kuantitas maksimum per order (lot)        |
 //! | `MAX_OPEN`        | 50                         | order terbuka maksimum per pengguna       |
+//! | `MAX_TOTAL_OPEN`  | 20000                      | order terbuka maksimum seluruh pengguna   |
 //! | `BAND_BPS`        | 500                        | pita harga limit, basis poin (500 = 5%)   |
 //! | `BOT`             | 1                          | 0 untuk mematikan bot market maker        |
 //! | `ALLOWED_ORIGINS` | (kosong)                   | origin lain yang boleh memanggil API      |
@@ -39,7 +40,7 @@ use matching_engine::*;
 
 use http::{read_request, write_response, ReadError, Request, Response};
 use json::Value;
-use limits::{Bucket, RateLimiter};
+use limits::{Bucket, Key, RateLimiter};
 use market::{MarketConfig, MarketTx, Msg};
 
 const MAX_CONNECTIONS: usize = 256;
@@ -88,6 +89,7 @@ fn main() {
         seed: env("SEED", 20_261_217),
         start_price: env("START_PRICE", 1_500_000_000),
         band_bps: env("BAND_BPS", 500),
+        max_total_open: env("MAX_TOTAL_OPEN", 20_000),
         max_journal_commands: env("MAX_JOURNAL", 3_000_000),
     };
     let lot_decimals = cfg.lot_decimals;
@@ -324,6 +326,13 @@ fn market_info(app: &App) -> Response {
 }
 
 fn submit(app: &App, cmd: Command) -> Response {
+    let user = match cmd {
+        Command::Place(o) => o.user,
+        Command::Cancel { user, .. } | Command::Reduce { user, .. } => user,
+    };
+    if !app.limiter.allow(Key::User(user), Bucket::Order) {
+        return too_many();
+    }
     match ask_market(app, |reply| Msg::Command { cmd, reply }) {
         Some(Ok(events)) => {
             let status = if events.iter().any(|e| matches!(e, Event::Rejected { .. })) { 422 } else { 200 };

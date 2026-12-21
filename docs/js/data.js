@@ -92,15 +92,34 @@ export async function connect(h) {
     if (snap?.ok) {
       h.mode?.('live');
       h.snapshot?.(snap.body);
-      const es = new EventSource(`${API}/api/stream`);
-      const on = (name, fn) => es.addEventListener(name, (e) => { try { fn?.(JSON.parse(e.data)); } catch { /* abaikan pesan rusak */ } });
-      on('book', h.book);
-      on('trade', h.trade);
-      on('journal', h.journal);
-      on('stats', h.stats);
-      on('reset', h.reset);
-      es.onerror = () => h.mode?.(es.readyState === EventSource.CLOSED ? 'off' : 'reconnecting');
-      es.onopen = () => h.mode?.('live');
+      // Aliran data menjaga server tetap bangun, dan hosting gratis punya jatah jam terbatas.
+      // Jadi aliran ditutup kalau tab tidak dilihat selama satu menit, dan dibuka lagi saat kembali.
+      let es = null;
+      let pauseTimer = 0;
+      const open = () => {
+        es = new EventSource(`${API}/api/stream`);
+        const on = (name, fn) => es.addEventListener(name, (e) => { try { fn?.(JSON.parse(e.data)); } catch { /* abaikan pesan rusak */ } });
+        on('book', h.book);
+        on('trade', h.trade);
+        on('journal', h.journal);
+        on('stats', h.stats);
+        on('reset', h.reset);
+        es.onerror = () => h.mode?.(es.readyState === EventSource.CLOSED ? 'off' : 'reconnecting');
+        es.onopen = () => h.mode?.('live');
+      };
+      open();
+      document.addEventListener('visibilitychange', async () => {
+        if (document.hidden) {
+          pauseTimer = setTimeout(() => { es?.close(); es = null; h.mode?.('paused'); }, 60000);
+          return;
+        }
+        clearTimeout(pauseTimer);
+        if (!es) {
+          const again = await snapshot(false).catch(() => null);
+          if (again?.ok) h.snapshot?.(again.body);
+          open();
+        }
+      });
       return 'live';
     }
   }
