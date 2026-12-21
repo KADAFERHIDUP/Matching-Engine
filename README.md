@@ -15,6 +15,76 @@ Proyek 01 dari seri sistem bursa oleh **Ahmad Umraithi**.
 
 *Angka di atas adalah median dari lima kali jalan, 2 juta perintah per jalan, di Intel Xeon 2,30 GHz (mesin cloud bersama). Jalankan sendiri dengan `cargo run --release --bin bench`.*
 
+## Apa ini, dan untuk apa?
+
+Setiap bursa kripto (Indodax, Pintu, Tokocrypto, Binance, Kraken, dan lainnya) punya satu komponen inti yang menentukan siapa bertransaksi dengan siapa, di harga berapa, dan dalam urutan apa. Komponen itu disebut **matching engine** (mesin pencocokan). Aplikasi, dompet, dan grafik hanyalah lapisan di sekelilingnya. Kalau mesin ini salah, ada orang yang dirugikan; kalau lambat, harga yang dilihat pengguna sudah basi.
+
+Proyek ini membangun mesin itu dari nol, lalu membungkusnya jadi bursa simulasi yang bisa dicoba siapa saja di browser, lengkap dengan bukti bahwa mesinnya adil, cepat, dan bisa diaudit.
+
+**Tujuannya:**
+
+- **Menunjukkan cara kerja inti bursa secara terbuka.** Biasanya bagian ini tertutup rapat. Di sini setiap aturan, setiap tes, dan setiap angka benchmark bisa diperiksa.
+- **Membuktikan, bukan sekadar mengklaim.** Kecepatan dibuktikan dengan benchmark yang bisa dijalankan ulang. Keadilan dibuktikan dengan tes yang membandingkan mesin dengan model referensi. Kejujuran riwayat dibuktikan dengan replay jurnal yang menghasilkan hash identik.
+- **Menjadi bahan belajar.** Order book, spread, maker dan taker, IOC, FOK, dan post-only bisa dipahami dengan mencobanya langsung, tanpa uang sungguhan.
+
+**Manfaatnya, tergantung siapa kamu:**
+
+| Kamu | Yang bisa kamu dapat |
+|---|---|
+| Recruiter atau engineer di bursa | Contoh nyata desain matching engine: struktur data, determinisme, pengujian, dan angka performa yang bisa diverifikasi. |
+| Mahasiswa atau developer | Kode kecil (tanpa dependensi) yang bisa dibaca dalam satu sore, beserta alasan di balik setiap keputusan desain. |
+| Trader pemula | Tempat aman untuk melihat apa yang terjadi saat kamu menekan "beli": order mana yang dilawan, di harga berapa, dan kenapa. |
+| Auditor atau regulator | Gambaran bagaimana riwayat transaksi bisa dibuat dapat diputar ulang dan diperiksa pihak ketiga. |
+
+**Yang perlu diketahui sebelum mencoba:**
+
+- **Semua simulasi.** Tidak ada uang, saldo, atau BTC sungguhan. Harga dimulai di sekitar Rp1,5 miliar dan bergerak sendiri; angkanya tidak mengikuti harga BTC asli.
+- **Ada bot market maker.** Pengguna #1 sampai #8 adalah bot yang terus memasang dan membatalkan order supaya buku selalu berisi. Pengguna manusia mendapat nomor mulai #1000.
+- **Tidak ada saldo.** Kamu bisa membeli tanpa punya rupiah. Pengecekan saldo adalah proyek berikutnya dalam seri ini (ledger).
+- **Hati-hati dengan market order besar.** Market order mengambil harga terbaik berapa pun, lalu harga berikutnya, dan seterusnya, sampai jumlahnya terpenuhi atau buku habis. Selalu lihat "Perkiraan nilai" sebelum menekan tombol.
+- **Buku bisa kosong lagi.** Di hosting gratis, server tidur setelah beberapa menit tanpa pengunjung dan memulai buku baru saat bangun. Halaman memutar rekaman asli selama menunggu, lalu otomatis pindah ke live.
+
+## Cara kerja, langkah demi langkah
+
+1. **Kamu memasang order** di konsol, misalnya "beli 0,0100 BTC, market".
+2. **Server memeriksa** apakah sesimu valid, jumlah dan harga masuk akal, dan kamu tidak mengirim terlalu banyak permintaan.
+3. **Perintah ditulis ke jurnal** di disk, baru kemudian dijalankan. Urutan di jurnal adalah urutan resmi.
+4. **Mesin mencocokkan.** Order beli bertemu ask termurah lebih dulu; di harga yang sama, order yang datang lebih awal dilayani lebih dulu. Harga transaksi selalu harga order yang sudah menunggu di buku (maker).
+5. **Sisanya diputuskan oleh masa berlaku:** GTC masuk buku dan menunggu; IOC dan market dibatalkan; FOK ditolak sejak awal kalau tidak bisa penuh; post-only ditolak kalau akan langsung bertransaksi.
+6. **Setiap kejadian diberi nomor urut** (diterima, transaksi, masuk buku, dibatalkan, ditolak), lalu disiarkan ke semua pengunjung lewat Server-Sent Events.
+7. **Siapa pun bisa memverifikasi.** Tombol "Putar ulang sekarang" menjalankan ulang seluruh jurnal di mesin baru dan membandingkan hash-nya dengan mesin yang sedang berjalan.
+
+## Membaca konsol
+
+| Bagian | Isinya |
+|---|---|
+| **Baris atas** | Pasar (BTC/IDR), harga transaksi terakhir, status (Live atau Rekaman), nomor urut kejadian terakhir (Seq), jumlah transaksi, jumlah order yang sedang menunggu di buku, dan nomor penggunamu. |
+| **Buku order** | Merah di atas adalah **ask** (orang yang ingin menjual), hijau di bawah adalah **bid** (orang yang ingin membeli). Tiap baris: harga, total BTC di harga itu, dan jumlah order. Angka di tengah adalah harga tengah dan **spread** (selisih ask termurah dan bid termahal). Klik sebuah harga untuk memakainya di form. |
+| **Kedalaman** | Grafik kumulatif: seberapa banyak BTC yang tersedia kalau kamu terus naik (beli) atau turun (jual) dari harga tengah. Semakin landai, semakin besar order yang bisa diserap tanpa menggeser harga jauh. |
+| **Transaksi terakhir** | Setiap transaksi yang terjadi: harga, jumlah, waktu. Hijau berarti pemicunya order beli, merah berarti order jual. |
+| **Pasang order** | Pilih beli atau jual, tipe (limit atau market), masa berlaku, harga, dan jumlah. "Perkiraan nilai" menunjukkan kira-kira berapa rupiah yang terlibat. |
+| **Order kamu** | Order limit milikmu yang masih menunggu di buku, dengan tombol batal. |
+| **Jurnal** | Masukan mesin persis seperti yang tertulis di disk. `P` = pasang, `C` = batal, `R` = kurangi. Contoh: `P 3 B L GTC 1499780000 9` artinya pengguna 3 memasang order **B**eli, **L**imit, GTC, harga Rp1.499.780.000, 9 lot (0,0009 BTC). |
+| **Bukti replay** | Jumlah perintah, hash kejadian, dan hash keadaan dari mesin yang sedang berjalan. Hash adalah sidik jari: kalau satu angka saja berbeda di riwayat, hash-nya berubah total. |
+| **Kejadian order kamu** | Semua yang terjadi pada ordermu, dengan nomor urutnya: diterima, setiap transaksi beserta maker-nya, masuk buku, atau dibatalkan dan alasannya. |
+
+## Istilah
+
+| Istilah | Arti |
+|---|---|
+| **Order book** | Daftar semua order beli dan jual yang sedang menunggu, diurutkan menurut harga. |
+| **Bid / Ask** | Bid adalah harga yang ditawarkan pembeli; ask adalah harga yang diminta penjual. |
+| **Spread** | Selisih ask termurah dan bid termahal. Spread kecil berarti pasar likuid. |
+| **Maker / Taker** | Maker adalah order yang sudah menunggu di buku (menyediakan likuiditas). Taker adalah order baru yang langsung mengambilnya. |
+| **Lot** | Satuan kuantitas terkecil. Di sini 1 lot = 0,0001 BTC. |
+| **Tick** | Kelipatan harga terkecil. Di sini Rp10.000. |
+| **Limit order** | Order dengan batas harga: tidak akan terisi lebih mahal (beli) atau lebih murah (jual) dari batas itu. |
+| **Market order** | Order tanpa batas harga: terisi di harga terbaik yang ada saat itu. |
+| **GTC / IOC / FOK / Post-only** | Masa berlaku order: tunggu sampai dibatalkan; isi sekarang lalu batalkan sisanya; penuh atau tidak sama sekali; hanya boleh sebagai maker. |
+| **Self-trade** | Transaksi dengan diri sendiri. Dicegah, karena bisa dipakai untuk memalsukan volume (wash trading). |
+| **Jurnal** | Catatan urut semua perintah. Dari jurnal, seluruh isi bursa bisa dibangun ulang. |
+| **Deterministik** | Masukan yang sama selalu menghasilkan keluaran yang sama, tanpa terpengaruh jam, acak, atau urutan thread. |
+
 ## Fitur
 
 - **Prioritas harga lalu waktu.** Harga terbaik dilayani lebih dulu; di harga yang sama, yang datang lebih awal menang. Harga transaksi selalu harga maker.

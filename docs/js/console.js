@@ -152,7 +152,20 @@ const tifHelp = {
 };
 const side = () => document.querySelector('input[name="side"]:checked').value;
 const tif = () => document.querySelector('input[name="tif"]:checked').value;
-const parseNum = (s) => Number(String(s).trim().replace(/\./g, '').replace(',', '.'));
+// Jumlah BTC: terima "0,01" (gaya Indonesia) maupun "0.01" (gaya internasional).
+// Kalau ada koma, koma adalah desimal dan titik adalah pemisah ribuan. Kalau tidak ada koma,
+// titik adalah desimal. Bentuk yang ambigu atau aneh menghasilkan NaN dan ditolak.
+function parseNum(s) {
+  let t = String(s).trim().replace(/\s/g, '');
+  if (!/^[\d.,]+$/.test(t)) return NaN;
+  if (t.includes(',')) {
+    if ((t.match(/,/g) || []).length > 1) return NaN;
+    t = t.replace(/\./g, '').replace(',', '.');
+  } else if ((t.match(/\./g) || []).length > 1) {
+    return NaN;
+  }
+  return Number(t);
+}
 const parsePrice = (s) => Number(String(s).replace(/[^\d]/g, ''));
 
 function syncType() {
@@ -232,8 +245,13 @@ $('order').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if (state.mode !== 'live') return;
   const qtyBtc = parseNum($('qty').value);
-  const qty = Math.round(qtyBtc * LOT());
-  if (!(qty > 0)) return showMsg(`Jumlah minimal ${fmt.lots(1, state.market.lot_decimals)} BTC.`, false);
+  if (!(qtyBtc > 0)) return showMsg('Jumlah tidak valid. Tulis seperti 0,0100 atau 0.0100.', false);
+  const exact = qtyBtc * LOT();
+  const qty = Math.round(exact);
+  const min = fmt.lots(1, state.market.lot_decimals);
+  if (qty < 1) return showMsg(`Jumlah minimal ${min} BTC (1 lot).`, false);
+  if (Math.abs(exact - qty) > 1e-6) return showMsg(`Jumlah harus kelipatan ${min} BTC.`, false);
+  if (qty > state.market.max_qty) return showMsg(`Jumlah maksimal ${fmt.lots(state.market.max_qty, state.market.lot_decimals)} BTC per order.`, false);
   const body = { side: side(), type: $('type').value, tif: tif(), qty };
   if (body.type === 'limit') {
     body.price = parsePrice($('price').value);
