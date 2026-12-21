@@ -337,7 +337,7 @@ function applyPrefill() {
 }
 applyPrefill();
 
-const modeText = { live: 'Live', rec: 'Rekaman 60 detik (server tidak terjangkau)', reconnecting: 'Menyambung ulang…', off: 'Terputus' };
+const modeText = { live: 'Live', rec: 'Rekaman 60 detik (menunggu server bangun)', waking: 'Server bangun, beralih ke live…', reconnecting: 'Menyambung ulang…', off: 'Terputus' };
 connect({
   async mode(m) {
     state.mode = m;
@@ -357,7 +357,7 @@ connect({
       }
       refreshMine();
     } else if (m === 'rec') {
-      showMsg('Mode rekaman: server sedang tidak terjangkau, jadi memasang order dimatikan. Data di layar adalah rekaman asli dari server.', false);
+      showMsg('Mode rekaman: server sedang tidur atau tidak terjangkau, jadi memasang order dimatikan. Halaman ini pindah ke live otomatis begitu server bangun (biasanya kurang dari dua menit).', false);
       renderMine();
     }
   },

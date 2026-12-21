@@ -105,6 +105,21 @@ export async function connect(h) {
     }
   }
   await playRecording(h);
+  // Container gratis bisa sedang tidur dan butuh sekitar satu menit untuk bangun.
+  // Permintaan pertama tadi sudah membangunkannya; cek berkala, lalu pindah ke live.
+  if (API) {
+    const started = Date.now();
+    const poll = async () => {
+      if (Date.now() - started > 5 * 60 * 1000) return;
+      if (await serverUp()) {
+        h.mode?.('waking');
+        setTimeout(() => location.reload(), 1200);
+        return;
+      }
+      setTimeout(poll, 10000);
+    };
+    setTimeout(poll, 8000);
+  }
   return 'rec';
 }
 

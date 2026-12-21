@@ -42,8 +42,9 @@ fetch('data/bench.json')
 let mode = 'off';
 const modeText = {
   live: 'Data live dari server matching engine',
-  rec: 'Server tidak terjangkau, memutar rekaman 60 detik dari server asli',
+  rec: 'Server sedang tidur atau tidak terjangkau, memutar rekaman 60 detik dari server asli sambil menunggu',
   reconnecting: 'Menyambung ulang ke server…',
+  waking: 'Server sudah bangun, beralih ke data live…',
   off: 'Tidak tersambung',
 };
 function setStats(s) {
