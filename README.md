@@ -6,6 +6,8 @@ Proyek 01 dari seri sistem bursa oleh **Ahmad Umraithi**.
 
 **Situs:** [matching.kadaferhidup.my.id](https://matching.kadaferhidup.my.id) · **Konsol:** [/konsol.html](https://matching.kadaferhidup.my.id/konsol.html)
 
+**Server API (SnapDeploy):** [matching-engine-465d7.containers.snapdeploy.app](https://matching-engine-465d7.containers.snapdeploy.app) · cek hidup: [/api/health](https://matching-engine-465d7.containers.snapdeploy.app/api/health)
+
 | | |
 |---|---|
 | Throughput | **5,48 juta perintah/detik** (satu inti CPU) |
